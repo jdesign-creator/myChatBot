@@ -38,6 +38,62 @@ $('newMessageForm').onsubmit=async e=>{
 };
 
 $('refreshConversations').onclick=loadConversations;
-$('campaignForm').onsubmit=async e=>{e.preventDefault();$('campaignResult').textContent='Sending campaign… keep page open';try{const d=await api('/api/campaigns/send',{method:'POST',body:new FormData(e.currentTarget)});$('campaignResult').textContent=JSON.stringify(d,null,2)}catch(x){$('campaignResult').textContent='Error: '+x.message}};
+
+$('campaignVideo').onchange=()=>{
+  $('videoMediaId').value='';
+  const file=$('campaignVideo').files[0];
+  $('videoUploadStatus').textContent=file
+    ? 'New video selected. Upload it to WhatsApp before sending.'
+    : 'No video uploaded yet.';
+};
+
+$('uploadCampaignVideo').onclick=async()=>{
+  const file=$('campaignVideo').files[0];
+  if(!file){
+    $('videoUploadStatus').textContent='Please select an MP4 video first.';
+    return;
+  }
+  if(file.type!=='video/mp4'){
+    $('videoUploadStatus').textContent='Only MP4 videos are supported.';
+    return;
+  }
+
+  const btn=$('uploadCampaignVideo');
+  btn.disabled=true;
+  btn.textContent='Uploading to Meta...';
+  $('videoUploadStatus').textContent='Uploading video. Please wait...';
+
+  try{
+    const form=new FormData();
+    form.append('video',file);
+    const result=await api('/api/media/video',{method:'POST',body:form});
+    $('videoMediaId').value=result.mediaId;
+    $('videoUploadStatus').textContent='Video uploaded successfully. Media ID: '+result.mediaId;
+  }catch(err){
+    $('videoUploadStatus').textContent='Upload failed: '+err.message;
+  }finally{
+    btn.disabled=false;
+    btn.textContent='Upload Video to WhatsApp';
+  }
+};
+
+$('campaignForm').onsubmit=async e=>{
+  e.preventDefault();
+  const video=$('campaignVideo').files[0];
+  if(video&&!$('videoMediaId').value){
+    $('campaignResult').textContent='Please upload the selected video to WhatsApp first.';
+    return;
+  }
+  $('campaignResult').textContent='Sending campaign... keep page open';
+  try{
+    const d=await api('/api/campaigns/send',{
+      method:'POST',
+      body:new FormData(e.currentTarget)
+    });
+    $('campaignResult').textContent=JSON.stringify(d,null,2);
+  }catch(x){
+    $('campaignResult').textContent='Error: '+x.message;
+  }
+};
 async function loadCampaigns(){try{const a=await api('/api/campaigns');$('campaignHistory').innerHTML='';a.forEach(c=>{const p=document.createElement('p');p.textContent=`${c.name||c.templateName} — sent ${c.sent||0}, skipped ${c.skipped||0}, failed ${c.failed||0} — ${date(c.createdAt)}`;$('campaignHistory').append(p)});if(!a.length)$('campaignHistory').textContent='No campaigns.'}catch(e){$('campaignHistory').textContent=e.message}}
 $('refreshCampaigns').onclick=loadCampaigns;if(token){logged(true);loadConversations().catch(()=>{token='';logged(false)})}
