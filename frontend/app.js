@@ -9,6 +9,34 @@ async function loadConversations(){try{const a=await api('/api/conversations');$
 async function select(phone,name){activePhone=phone;$('chatHeader').textContent=name+' · '+phone;$('replyText').disabled=false;$('replySend').disabled=false;await loadMessages();loadConversations()}
 async function loadMessages(){if(!activePhone)return;try{const a=await api('/api/conversations/'+encodeURIComponent(activePhone)+'/messages');$('messages').innerHTML='';a.forEach(m=>{const b=document.createElement('div');b.className='bubble '+(m.direction==='outbound'?'outbound':'inbound');b.textContent=m.text||m.type;const s=document.createElement('small');s.textContent=(m.direction||'')+' · '+(m.status||'received')+' · '+date(m.createdAt);b.append(s);$('messages').append(b)});$('messages').scrollTop=$('messages').scrollHeight}catch(e){$('replyStatus').textContent=e.message}}
 $('replyForm').onsubmit=async e=>{e.preventDefault();const text=$('replyText').value.trim();if(!text||!activePhone)return;$('replySend').disabled=true;try{await api('/api/reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:activePhone,text})});$('replyText').value='';$('replyStatus').textContent='Sent';await loadMessages();await loadConversations()}catch(x){$('replyStatus').textContent=x.message}finally{$('replySend').disabled=false}};
+$('newMessageForm').onsubmit=async e=>{
+  e.preventDefault();
+  const phone=$('newMessagePhone').value.trim();
+  const text=$('newMessageText').value.trim();
+  if(!phone||!text)return;
+
+  const btn=$('newMessageSend');
+  btn.disabled=true;
+  btn.textContent='Sending...';
+  $('newMessageResult').textContent='Sending message...';
+
+  try{
+    const d=await api('/api/reply',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({phone,text})
+    });
+    $('newMessageResult').textContent='Message accepted by WhatsApp API. Message ID: '+(d.messageId||'Unavailable');
+    $('newMessageText').value='';
+    await loadConversations();
+  }catch(x){
+    $('newMessageResult').textContent='Message failed: '+x.message;
+  }finally{
+    btn.disabled=false;
+    btn.textContent='Send Message';
+  }
+};
+
 $('refreshConversations').onclick=loadConversations;
 $('campaignForm').onsubmit=async e=>{e.preventDefault();$('campaignResult').textContent='Sending campaign… keep page open';try{const d=await api('/api/campaigns/send',{method:'POST',body:new FormData(e.currentTarget)});$('campaignResult').textContent=JSON.stringify(d,null,2)}catch(x){$('campaignResult').textContent='Error: '+x.message}};
 async function loadCampaigns(){try{const a=await api('/api/campaigns');$('campaignHistory').innerHTML='';a.forEach(c=>{const p=document.createElement('p');p.textContent=`${c.name||c.templateName} — sent ${c.sent||0}, skipped ${c.skipped||0}, failed ${c.failed||0} — ${date(c.createdAt)}`;$('campaignHistory').append(p)});if(!a.length)$('campaignHistory').textContent='No campaigns.'}catch(e){$('campaignHistory').textContent=e.message}}
