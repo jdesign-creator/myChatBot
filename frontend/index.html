@@ -18,11 +18,38 @@
 <pre id="newMessageResult"></pre>
 </div>
 </section>
-<section id="campaign" class="view hidden"><div class="panel campaign"><h2>Send approved template</h2><p class="hint">CSV must include phone and affirmative opt_in. Send only to customers who consented.</p><form id="campaignForm"><label>Campaign name<input name="campaignName" placeholder="Appointment confirmations"></label><label>Approved template name<input name="templateName" required></label><label>Language code<input name="languageCode" value="en" required></label><label>WhatsApp Video Header (MP4)
+<section id="campaign" class="view hidden"><div class="panel campaign"><h2>Send approved template</h2><p class="hint">CSV must include phone and affirmative opt_in. Send only to customers who consented.</p><form id="campaignForm"><label>Campaign name<input name="campaignName" placeholder="Appointment confirmations"></label><label>Approved template name<input name="templateName" required></label><label>Language code<input name="languageCode" value="en" required></label><label>WhatsApp Header Type
+<select name="headerType" id="campaignHeaderType">
+<option value="none">No Header</option>
+<option value="text">Text Header</option>
+<option value="image">Image Header</option>
+<option value="video">Video Header</option>
+</select>
+</label>
+
+<div id="textHeaderSection" class="hidden">
+<label>Header Text
+<input type="text" name="headerText" id="campaignHeaderText" placeholder="Enter header text">
+</label>
+</div>
+
+<div id="imageHeaderSection" class="hidden">
+<label>Header Image (JPG / PNG)
+<input id="campaignImage" type="file" accept="image/jpeg,image/png">
+</label>
+</div>
+
+<div id="videoHeaderSection" class="hidden">
+<label>Header Video (MP4)
 <input id="campaignVideo" type="file" accept="video/mp4">
 </label>
-<button type="button" id="uploadCampaignVideo">Upload Video to WhatsApp</button>
-<small id="videoUploadStatus">No video uploaded yet.</small>
-<input type="hidden" name="videoMediaId" id="videoMediaId">
+</div>
+
+<div id="headerUploadSection" class="hidden">
+<button type="button" id="uploadCampaignHeader">Upload Header to WhatsApp</button>
+<small id="headerUploadStatus">No media uploaded yet.</small>
+</div>
+
+<input type="hidden" name="headerMediaId" id="headerMediaId">
 <label>CSV file<input name="csv" type="file" accept=".csv" required></label><label>Template variable mapping JSON<textarea name="variableMap" rows="4">{"1":"first_name","2":"appointment_date","3":"appointment_time"}</textarea></label><p class="hint">Template variable number → CSV column. Example: {{1}} uses first_name.</p><button>Send campaign</button></form><pre id="campaignResult"></pre></div></section>
 <section id="history" class="view hidden"><div class="panel"><div class="heading"><h2>Recent campaigns</h2><button id="refreshCampaigns" class="secondary">Refresh</button></div><div id="campaignHistory"></div></div></section></main><footer>Meta-approved templates, opt-in, policies, rate limits and pricing apply.</footer></div><script src="config.js"></script><script src="app.js"></script></body></html>
