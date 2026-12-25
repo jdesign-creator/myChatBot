@@ -39,61 +39,104 @@ $('newMessageForm').onsubmit=async e=>{
 
 $('refreshConversations').onclick=loadConversations;
 
-$('campaignVideo').onchange=()=>{
-  $('videoMediaId').value='';
-  const file=$('campaignVideo').files[0];
-  $('videoUploadStatus').textContent=file
-    ? 'New video selected. Upload it to WhatsApp before sending.'
-    : 'No video uploaded yet.';
-};
 
-$('uploadCampaignVideo').onclick=async()=>{
-  const file=$('campaignVideo').files[0];
+function updateCampaignHeader(){
+  const type=$('campaignHeaderType').value;
+
+  $('textHeaderSection').classList.toggle('hidden',type!=='text');
+  $('imageHeaderSection').classList.toggle('hidden',type!=='image');
+  $('videoHeaderSection').classList.toggle('hidden',type!=='video');
+  $('headerUploadSection').classList.toggle('hidden',!['image','video'].includes(type));
+
+  $('headerMediaId').value='';
+  $('headerUploadStatus').textContent='No media uploaded yet.';
+}
+
+$('campaignHeaderType').onchange=updateCampaignHeader;
+
+['campaignImage','campaignVideo'].forEach(id=>{
+  $(id).onchange=()=>{
+    $('headerMediaId').value='';
+    $('headerUploadStatus').textContent='New file selected. Upload it before sending.';
+  };
+});
+
+$('uploadCampaignHeader').onclick=async()=>{
+  const type=$('campaignHeaderType').value;
+  const file=type==='image'
+    ? $('campaignImage').files[0]
+    : $('campaignVideo').files[0];
+
   if(!file){
-    $('videoUploadStatus').textContent='Please select an MP4 video first.';
-    return;
-  }
-  if(file.type!=='video/mp4'){
-    $('videoUploadStatus').textContent='Only MP4 videos are supported.';
+    $('headerUploadStatus').textContent='Please select a file first.';
     return;
   }
 
-  const btn=$('uploadCampaignVideo');
+  const allowed=type==='image'
+    ? ['image/jpeg','image/png']
+    : ['video/mp4'];
+
+  if(!allowed.includes(file.type)){
+    $('headerUploadStatus').textContent='Unsupported file type.';
+    return;
+  }
+
+  const btn=$('uploadCampaignHeader');
   btn.disabled=true;
   btn.textContent='Uploading to Meta...';
-  $('videoUploadStatus').textContent='Uploading video. Please wait...';
+  $('headerUploadStatus').textContent='Uploading. Please wait...';
 
   try{
     const form=new FormData();
-    form.append('video',file);
-    const result=await api('/api/media/video',{method:'POST',body:form});
-    $('videoMediaId').value=result.mediaId;
-    $('videoUploadStatus').textContent='Video uploaded successfully. Media ID: '+result.mediaId;
+    form.append('file',file);
+
+    const result=await api('/api/media/header',{
+      method:'POST',
+      body:form
+    });
+
+    $('headerMediaId').value=result.mediaId;
+    $('headerUploadStatus').textContent=
+      'Upload successful. Media ID: '+result.mediaId;
+
   }catch(err){
-    $('videoUploadStatus').textContent='Upload failed: '+err.message;
+    $('headerUploadStatus').textContent='Upload failed: '+err.message;
   }finally{
     btn.disabled=false;
-    btn.textContent='Upload Video to WhatsApp';
+    btn.textContent='Upload Header to WhatsApp';
   }
 };
 
 $('campaignForm').onsubmit=async e=>{
   e.preventDefault();
-  const video=$('campaignVideo').files[0];
-  if(video&&!$('videoMediaId').value){
-    $('campaignResult').textContent='Please upload the selected video to WhatsApp first.';
+
+  const type=$('campaignHeaderType').value;
+
+  if(type==='text'&&!$('campaignHeaderText').value.trim()){
+    $('campaignResult').textContent='Please enter the text header.';
     return;
   }
+
+  if(['image','video'].includes(type)&&!$('headerMediaId').value){
+    $('campaignResult').textContent='Please upload your selected header media first.';
+    return;
+  }
+
   $('campaignResult').textContent='Sending campaign... keep page open';
+
   try{
     const d=await api('/api/campaigns/send',{
       method:'POST',
       body:new FormData(e.currentTarget)
     });
+
     $('campaignResult').textContent=JSON.stringify(d,null,2);
   }catch(x){
     $('campaignResult').textContent='Error: '+x.message;
   }
 };
+
+updateCampaignHeader();
+
 async function loadCampaigns(){try{const a=await api('/api/campaigns');$('campaignHistory').innerHTML='';a.forEach(c=>{const p=document.createElement('p');p.textContent=`${c.name||c.templateName} — sent ${c.sent||0}, skipped ${c.skipped||0}, failed ${c.failed||0} — ${date(c.createdAt)}`;$('campaignHistory').append(p)});if(!a.length)$('campaignHistory').textContent='No campaigns.'}catch(e){$('campaignHistory').textContent=e.message}}
 $('refreshCampaigns').onclick=loadCampaigns;if(token){logged(true);loadConversations().catch(()=>{token='';logged(false)})}
